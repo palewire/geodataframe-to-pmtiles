@@ -74,7 +74,7 @@ The supported GDAL window is the four newest GDAL feature releases plus any vers
 `.github/workflows/continuous-deployment.yaml`: a subset on every pull request
 (always including GDAL 3.13.2 on Python 3.12), the full grid via
 `workflow_dispatch` and on release tags. No scheduled runs.
-Intel macOS is excluded (see CONTRIBUTING.md). Keep the required
+Intel macOS installs shapely and pyogrio from conda-forge (see CONTRIBUTING.md). Keep the required
 job names `Test Python code (3.11)`, `(3.12)` and `(3.13)` as they are: branch
 protection requires them.
 

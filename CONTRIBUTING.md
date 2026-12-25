@@ -33,13 +33,16 @@ The supported GDAL window is the four newest GDAL feature releases plus any vers
 `plan` job in `.github/workflows/continuous-deployment.yaml`, which also holds
 the per-pull-request subset and the full grid (run on demand from the Actions
 tab, and on release tags). Nothing runs on a schedule.
- Intel macOS (osx-64) is not in the matrix: in a full-grid run on
-2026-12-25, conda-forge GDAL 3.12 and 3.13 on osx-64 returned empty tiles for
-geometry that crosses the Web Mercator or antimeridian limits (five tests in
-`tests/test_boundary.py`, plus the climate fixture check), and a 300,000-polygon
-test hit its 60 second timeout on the slow Intel runner. The same GDAL versions
-pass on macOS arm64, Linux and Windows, so this looks like an upstream build
-difference. The cause has not been confirmed.
+
+Intel macOS (`macos-15-intel`) installs shapely and pyogrio from conda-forge,
+not PyPI. Their PyPI wheels carry their own copy of GEOS. On Intel Macs, one
+piece of C++ type information is shared between that copy and the GEOS that
+conda-forge GDAL uses, whichever loads first winning. With GDAL 3.12 or later
+(GEOS 3.15) and shapely 2.2.0 (GEOS 3.14) imported first, every clip fails with
+`Noder does not support curved paths` and features go missing from tiles.
+`write()` warns and `check()` fails when this happens. Linux, Windows and Apple
+silicon are not affected. See
+[issue #61](https://github.com/palewire/geodataframe-to-pmtiles/issues/61).
 
 ## Documentation
 
