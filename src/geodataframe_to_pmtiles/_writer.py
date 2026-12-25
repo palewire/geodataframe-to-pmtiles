@@ -205,6 +205,7 @@ from typing import TYPE_CHECKING, Any, BinaryIO, Literal, TypedDict, overload
 
 import numpy as np
 
+from geodataframe_to_pmtiles._diagnostics import _CLIPPING_GUIDANCE, _gdal_can_clip
 from geodataframe_to_pmtiles._empty import EmptyArchive
 from geodataframe_to_pmtiles.exceptions import (
     CRSTransformError,
@@ -1274,6 +1275,19 @@ def _write_impl(
 
     # Import GDAL only after the pure-Python validation has succeeded.
     gdal, ogr, osr = _load_gdal_modules()
+
+    # Points never need clipping, so only warn when other geometry is present.
+    needs_clipping = any(
+        not gdf.geom_type.dropna().isin(["Point", "MultiPoint"]).all()
+        for gdf in wgs84_layers.values()
+    )
+    if needs_clipping and not _gdal_can_clip(gdal, ogr):
+        warnings.warn(
+            "GDAL cannot clip geometry in this Python environment, so features "
+            f"will be missing from tiles. {_CLIPPING_GUIDANCE}",
+            RuntimeWarning,
+            stacklevel=3,
+        )
 
     # ------------------------------------------------------------------
     # Create the PMTiles archive in /vsimem/

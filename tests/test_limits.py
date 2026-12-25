@@ -355,6 +355,9 @@ def test_max_size_none_independently_disabled(tmp_path: Path) -> None:
 
 
 @pytest.mark.integration
+# Writing 359,206 polygons takes more than the default 60 seconds on the slow
+# Intel macOS runner.
+@pytest.mark.timeout(300)
 def test_lossless_300k_polygon_z0_with_both_limits_disabled(tmp_path: Path) -> None:
     """Pinned-GDAL 3.12.2: 359,206 z0 polygons write and decode with all unique IDs.
 

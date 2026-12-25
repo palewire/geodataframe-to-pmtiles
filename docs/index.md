@@ -23,6 +23,11 @@ is source-only; use `conda create -c conda-forge gdal=3.13 python=3.12`, or
 `apt install gdal-bin libgdal-dev` or `brew install gdal` with bindings built
 for that library.
 
+On an Intel Mac, use
+`conda create -c conda-forge gdal=3.13 python=3.12 shapely pyogrio geopandas`.
+Shapely or pyogrio from PyPI can clash with conda-forge GDAL and leave features
+out of tiles ([issue #61](https://github.com/palewire/geodataframe-to-pmtiles/issues/61)).
+
 After installing GDAL, use `geodataframe_to_pmtiles.check()` or the command
 below to confirm that the GDAL installation and PMTiles driver work:
 

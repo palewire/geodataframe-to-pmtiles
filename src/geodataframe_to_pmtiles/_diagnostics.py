@@ -309,6 +309,48 @@ def _mvt_has_property(tile: bytes, layer_name: str, key: str, value: str) -> boo
     return False
 
 
+_CLIPPING_GUIDANCE = (
+    "Install GDAL, shapely, pyogrio and geopandas together from conda-forge so "
+    "they share one GEOS library. This is known to happen on Intel macOS when "
+    "conda-forge GDAL 3.12 or later is mixed with shapely from PyPI. See "
+    "https://github.com/palewire/geodataframe-to-pmtiles/issues/61"
+)
+
+
+def _gdal_can_clip(gdal: Any, ogr: Any) -> bool:
+    """Return whether GDAL can clip one polygon against another.
+
+    GDAL clips geometry to tile edges with GEOS. If that fails, the PMTiles
+    driver leaves the affected features out of tiles without raising. This
+    happens when a second, different GEOS library in the same process takes over
+    some of GDAL's internal type information (issue #61).
+
+    Args:
+        gdal: The imported ``osgeo.gdal`` module.
+        ogr: The imported ``osgeo.ogr`` module.
+
+    Returns:
+        ``True`` if the intersection of two overlapping squares succeeds,
+        ``False`` if GDAL raises or returns nothing.
+
+    Example:
+        >>> from osgeo import gdal, ogr
+        >>> _gdal_can_clip(gdal, ogr)
+        True
+    """
+    first = ogr.CreateGeometryFromWkt("POLYGON((0 0,2 0,2 2,0 2,0 0))")
+    second = ogr.CreateGeometryFromWkt("POLYGON((1 1,3 1,3 3,1 3,1 1))")
+    # Keep GDAL's own error text off stderr; the caller explains the failure.
+    gdal.PushErrorHandler("CPLQuietErrorHandler")
+    try:
+        overlap = first.Intersection(second)
+    except RuntimeError:
+        return False
+    finally:
+        gdal.PopErrorHandler()
+    return overlap is not None and not overlap.IsEmpty()
+
+
 def _smoke_check() -> CheckResult:
     """Write and independently reopen a minimal in-memory PMTiles archive."""
     try:
@@ -344,6 +386,14 @@ def _smoke_check() -> CheckResult:
             {"error": type(exc).__name__},
             "The in-memory PMTiles write and independent reopen/decode smoke test failed.",
             "Check GDAL's GEOS and SQLite support, then reinstall a complete GDAL build from conda-forge.",
+        )
+    if not _gdal_can_clip(import_module("osgeo.gdal"), import_module("osgeo.ogr")):
+        return _result(
+            "pmtiles_smoke",
+            False,
+            {"error": "GeometryClippingFailed"},
+            "GDAL cannot clip geometry, so features would be missing from tiles.",
+            _CLIPPING_GUIDANCE,
         )
     return _result(
         "pmtiles_smoke",

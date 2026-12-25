@@ -45,6 +45,12 @@ conda create -n gdal -c conda-forge python=3.12 gdal=3.13
 conda activate gdal
 pip install geodataframe-to-pmtiles
 
+# conda-forge on an Intel Mac: shapely, pyogrio and geopandas must come from
+# conda-forge too, or features go missing from tiles
+conda create -n gdal -c conda-forge python=3.12 gdal=3.13 shapely pyogrio geopandas
+conda activate gdal
+pip install geodataframe-to-pmtiles
+
 # Debian or Ubuntu system packages
 sudo apt install gdal-bin libgdal-dev
 pip install numpy setuptools
