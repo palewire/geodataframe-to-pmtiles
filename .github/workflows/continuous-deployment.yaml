@@ -120,7 +120,10 @@ jobs:
           # version pinned by a downstream project. See CONTRIBUTING.md.
           gdals = ["3.10", "3.11", "3.12", "3.13"]
           pythons = ["3.11", "3.12", "3.13", "3.14"]
-          oses = ["ubuntu-latest", "macos-latest", "macos-15-intel", "windows-latest"]
+          # macos-15-intel is left out on purpose: with conda-forge GDAL 3.12 and
+          # 3.13 on osx-64, boundary-clipped features come back empty. See
+          # CONTRIBUTING.md.
+          oses = ["ubuntu-latest", "macos-latest", "windows-latest"]
 
           full = os.environ["REF_TYPE"] == "tag" or (
               os.environ["EVENT"] == "workflow_dispatch" and os.environ["GRID"] == "full"
@@ -144,8 +147,8 @@ jobs:
                   ("macos-latest", "3.13.2", "3.12"),
                   ("macos-latest", "3.10", "3.14"),
                   ("macos-latest", "3.12", "3.11"),
-                  ("macos-15-intel", "3.11", "3.13"),
-                  ("macos-15-intel", "3.13", "3.12"),
+                  ("macos-latest", "3.11", "3.13"),
+                  ("macos-latest", "3.13", "3.14"),
                   ("windows-latest", "3.13.2", "3.12"),
                   ("windows-latest", "3.11", "3.13"),
                   ("windows-latest", "3.10", "3.14"),
