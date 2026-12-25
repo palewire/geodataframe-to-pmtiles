@@ -58,12 +58,17 @@ above locally before seeking release approval as well.
 
 ## Native GDAL validation
 
-The supported CI runtime is **GDAL 3.12.2 from conda-forge**. Reproduce the
-integration test lane in an activated conda-forge environment:
+CI installs GDAL with [palewire/setup-gdal](https://github.com/palewire/setup-gdal),
+pinned to a commit. Every pull request runs a representative subset of GDAL
+3.10 to 3.13 on Python 3.11 to 3.14 across Linux, macOS and Windows, always
+including GDAL 3.13.2 on Python 3.12, plus a few system-GDAL runs. The full
+grid runs from the Actions tab (Continuous deployment, Run workflow) and on
+release tags, so a tag build is gated on it. The supported GDAL window is the four newest GDAL feature releases plus any version pinned by a downstream project. When a new feature release ships, add it to the matrix and drop the oldest. Reproduce one cell
+locally in an activated conda-forge environment:
 
 ```sh
 gdal-config --version
-# Expected: 3.12.2
+# Expected: the GDAL version you installed, for example 3.13.2
 make install-test GDAL_PYTHON="$CONDA_PREFIX/bin/python"
 make test GDAL_PYTHON="$CONDA_PREFIX/bin/python"
 ```

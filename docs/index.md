@@ -14,6 +14,15 @@ Writing populated layers also requires a native GDAL runtime with the PMTiles dr
 Install GDAL separately with conda-forge, Homebrew, or your operating system's
 package manager before writing archives.
 
+Tests run against GDAL 3.10, 3.11, 3.12 and 3.13 on Python 3.11 to 3.14 on
+Linux, macOS and Windows, plus GDAL 3.13.2 on Python 3.12. The policy: the four
+newest GDAL feature releases plus any version pinned by a downstream project.
+When a new feature release ships, it is added to the matrix and the oldest is
+dropped. The package declares no GDAL dependency because GDAL's PyPI package
+is source-only; use `conda create -c conda-forge gdal=3.13 python=3.12`, or
+`apt install gdal-bin libgdal-dev` or `brew install gdal` with bindings built
+for that library.
+
 After installing GDAL, use `geodataframe_to_pmtiles.check()` or the command
 below to confirm that the GDAL installation and PMTiles driver work:
 

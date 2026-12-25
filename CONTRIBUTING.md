@@ -25,8 +25,14 @@ make verify
 ```
 
 `gpm.write()` needs a native GDAL runtime with the PMTiles driver. For
-integration testing, use conda-forge GDAL 3.12.2 as described in
+integration testing, install GDAL from conda-forge (or your system packages)
+and point `GDAL_PYTHON` at that environment's Python, as described in
 [RELEASING.md](RELEASING.md).
+
+The supported GDAL window is the four newest GDAL feature releases plus any version pinned by a downstream project. When a new feature release ships, add it to the matrix and drop the oldest. To do that, edit the
+`plan` job in `.github/workflows/continuous-deployment.yaml`, which also holds
+the per-pull-request subset and the full grid (run on demand from the Actions
+tab, and on release tags). Nothing runs on a schedule.
 
 ## Documentation
 
@@ -45,5 +51,5 @@ See
 ## Releasing
 
 Follow [`RELEASING.md`](RELEASING.md). It documents the tag-derived version
-scheme, conda-forge GDAL 3.12.2 validation, external PyPI Trusted Publishing
+scheme, native GDAL validation, external PyPI Trusted Publishing
 prerequisite, and the actions that require explicit human approval.
