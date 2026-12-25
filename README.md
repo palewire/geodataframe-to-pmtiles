@@ -198,6 +198,7 @@ values.
 | `CRSTransformError` | Coordinate transformation to EPSG:4326 failed at runtime (chained from root cause). |
 | `UnsupportedPropertyTypeError` | A column has an unrecognised type, or a list/dict column not in `json_fields`. |
 | `TileOverflowError` | GDAL reported a feature-cap rebuild or size-driven geometry recode. The destination is unchanged. |
+| `GeometryClippingError` | GDAL cannot clip geometry, so lines or polygons would be missing from tiles. Nothing is written. Point-only data still works. See [Supported GDAL versions](#supported-gdal-versions) for the Intel Mac setup. |
 
 ## Overflow policy
 

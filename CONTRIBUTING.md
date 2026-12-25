@@ -41,7 +41,7 @@ piece of C++ type information is shared between that copy and the GEOS that
 conda-forge GDAL uses, whichever loads first winning. With GDAL 3.12 or later
 (GEOS 3.15) and shapely 2.2.0 (GEOS 3.14) imported first, every clip fails with
 `Noder does not support curved paths` and features go missing from tiles.
-`write()` warns and `check()` fails when this happens. Linux, Windows and Apple
+`write()` raises `GeometryClippingError` and `check()` fails when this happens. Linux, Windows and Apple
 silicon are not affected. See
 [issue #61](https://github.com/palewire/geodataframe-to-pmtiles/issues/61).
 

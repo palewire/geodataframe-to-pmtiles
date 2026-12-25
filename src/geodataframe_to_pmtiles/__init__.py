@@ -9,6 +9,7 @@ from geodataframe_to_pmtiles._diagnostics import CheckReport, CheckResult, check
 from geodataframe_to_pmtiles.exceptions import (
     CRSTransformError,
     EmptyLayerError,
+    GeometryClippingError,
     InvalidLayerZoomError,
     MissingCRSError,
     TileLimitViolation,
@@ -27,6 +28,7 @@ __all__ = [
     "CheckReport",
     "CheckResult",
     "EmptyLayerError",
+    "GeometryClippingError",
     "InvalidLayerZoomError",
     "LayerZoomSpec",
     "MissingCRSError",

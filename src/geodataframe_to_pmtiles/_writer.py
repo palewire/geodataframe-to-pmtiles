@@ -210,6 +210,7 @@ from geodataframe_to_pmtiles._empty import EmptyArchive
 from geodataframe_to_pmtiles.exceptions import (
     CRSTransformError,
     EmptyLayerError,
+    GeometryClippingError,
     InvalidLayerZoomError,
     MissingCRSError,
     TileLimitViolation,
@@ -959,6 +960,9 @@ def write(
         or a list/dict column is not covered by *json_fields*.
     TileOverflowError
         If ``on_overflow='error'``.  See module docstring for GDAL limitations.
+    GeometryClippingError
+        If a layer has geometry other than points and the installed GDAL cannot
+        clip it. Nothing is written.
     InvalidLayerZoomError
         If *layer_zooms* contains an unknown layer name, a non-integer zoom,
         an out-of-range zoom (0-22), or an effective min > max.
@@ -1276,18 +1280,21 @@ def _write_impl(
     # Import GDAL only after the pure-Python validation has succeeded.
     gdal, ogr, osr = _load_gdal_modules()
 
-    # Points never need clipping, so only warn when other geometry is present.
+    # Points never need clipping. Other geometry would silently go missing if
+    # GDAL cannot clip, so stop before anything is written.
     needs_clipping = any(
-        not gdf.geom_type.dropna().isin(["Point", "MultiPoint"]).all()
-        for gdf in wgs84_layers.values()
+        not gdf.geom_type.iloc[valid_row_indices_by_layer[layer_name]]
+        .isin(["Point", "MultiPoint"])
+        .all()
+        for layer_name, gdf in wgs84_layers.items()
     )
     if needs_clipping and not _gdal_can_clip(gdal, ogr):
-        warnings.warn(
+        msg = (
             "GDAL cannot clip geometry in this Python environment, so features "
-            f"will be missing from tiles. {_CLIPPING_GUIDANCE}",
-            RuntimeWarning,
-            stacklevel=3,
+            "would be missing from tiles. Nothing was written. "
+            f"{_CLIPPING_GUIDANCE}"
         )
+        raise GeometryClippingError(msg)
 
     # ------------------------------------------------------------------
     # Create the PMTiles archive in /vsimem/
