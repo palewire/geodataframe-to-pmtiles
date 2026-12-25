@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-25
+
 ### Fixed
 
 - On Intel Macs, using conda-forge GDAL 3.12 or later with shapely from PyPI
@@ -14,6 +16,36 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `gpm.check()` fails. The install instructions say to take shapely, pyogrio
   and geopandas from conda-forge too.
   ([#61](https://github.com/palewire/geodataframe-to-pmtiles/issues/61))
+
+### Added
+
+- `GeometryClippingError`, a new public exception raised when GDAL cannot clip
+  geometry.
+
+### Changed
+
+- Documented the supported GDAL window (the four newest feature releases, 3.10
+  to 3.13 today, plus any version pinned by a downstream project) and how to
+  install GDAL. Continuous integration now tests that range on Python 3.11 to
+  3.14 across Linux, macOS and Windows.
+
+## [0.5.0] - 2026-10-23
+
+### Added
+
+- Empty GeoDataFrames now retain their layer names, typed fields and zoom
+  declarations. Entirely empty maps produce readable zero-tile PMTiles archives
+  with world Web Mercator bounds; mixed maps preserve empty-layer metadata.
+  Nonempty inputs with no usable geometries continue to raise an error.
+
+### Changed
+
+- Mapping layer names now use the same nonempty, null-free validation as the
+  single-GeoDataFrame API.
+
+## Released in 0.2.0 to 0.5.0
+
+These entries were not moved out of "Unreleased" when they shipped.
 
 ### Added
 
@@ -50,26 +82,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
-- Documented the supported GDAL window (the four newest feature releases, 3.10
-  to 3.13 today, plus any version pinned by a downstream project) and how to
-  install GDAL. Continuous integration now tests that range on Python 3.11 to
-  3.14 across Linux, macOS and Windows.
 - Package metadata and repository documentation now link to the live
   single-page documentation site.
-
-## [0.5.0] - 2026-10-23
-
-### Added
-
-- Empty GeoDataFrames now retain their layer names, typed fields and zoom
-  declarations. Entirely empty maps produce readable zero-tile PMTiles archives
-  with world Web Mercator bounds; mixed maps preserve empty-layer metadata.
-  Nonempty inputs with no usable geometries continue to raise an error.
-
-### Changed
-
-- Mapping layer names now use the same nonempty, null-free validation as the
-  single-GeoDataFrame API.
 
 ## [0.1.0] - 2026-08-20
 
