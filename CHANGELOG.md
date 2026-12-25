@@ -41,6 +41,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- Documented the supported GDAL window (the four newest feature releases, 3.10
+  to 3.13 today, plus any version pinned by a downstream project) and how to
+  install GDAL. Continuous integration now tests that range on Python 3.11 to
+  3.14 across Linux, macOS and Windows.
 - Package metadata and repository documentation now link to the live
   single-page documentation site.
 

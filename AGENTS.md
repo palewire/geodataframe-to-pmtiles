@@ -64,9 +64,19 @@ write(
 
 `write()` needs a native GDAL runtime with the PMTiles driver
 available, but the package itself imports without GDAL.  The CI workflow
-installs GDAL from conda-forge and runs `uv` against that active environment.
-For local development, install GDAL separately via conda-forge, Homebrew, or
-your system package manager before running the archive-writing tests.
+installs GDAL with `palewire/setup-gdal` (pinned to a commit) and runs `uv`
+against that environment through the `GDAL_PYTHON` Makefile variable. For local
+development, install GDAL separately via conda-forge, Homebrew, or your system
+package manager before running the archive-writing tests, for example
+`make test GDAL_PYTHON="$CONDA_PREFIX/bin/python"`.
+
+The supported GDAL window is the four newest GDAL feature releases plus any version pinned by a downstream project. When a new feature release ships, add it to the matrix and drop the oldest. The matrix lives in the `plan` job of
+`.github/workflows/continuous-deployment.yaml`: a subset on every pull request
+(always including GDAL 3.13.2 on Python 3.12), the full grid via
+`workflow_dispatch` and on release tags. No scheduled runs.
+Intel macOS is excluded (see CONTRIBUTING.md). Keep the required
+job names `Test Python code (3.11)`, `(3.12)` and `(3.13)` as they are: branch
+protection requires them.
 
 ## Known Design Limitations
 

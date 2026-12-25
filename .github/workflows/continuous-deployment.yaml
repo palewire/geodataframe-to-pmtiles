@@ -7,6 +7,12 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+    inputs:
+      grid:
+        description: "Which GDAL matrix to run"
+        type: choice
+        options: [subset, full]
+        default: full
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -58,53 +64,176 @@ jobs:
           enable-cache: true
           cache-dependency-glob: "uv.lock"
 
-      - name: Install native GDAL
-        uses: mamba-org/setup-micromamba@f457c30a868e4760d3a6fcea5f25dc655b8edf39 # v3.2.1
+      - id: gdal
+        name: Set up GDAL
+        uses: palewire/setup-gdal@c3b766f25ffa34ac295a063ebb681136c82043d9 # main
         with:
-          environment-name: gdal
-          channels: conda-forge
-          channel-priority: strict
-          create-args: >-
-            python=${{ matrix.python }}
-            gdal=3.12.2
-          init-shell: bash
-
-      - name: Configure GDAL runtime
-        shell: bash -el {0}
-        run: |
-          gdal-config --version
-          test "$(gdal-config --version)" = "3.12.2"
-          echo "${CONDA_PREFIX}/bin" >> "$GITHUB_PATH"
-          echo "GDAL_CONFIG=${CONDA_PREFIX}/bin/gdal-config" >> "$GITHUB_ENV"
-          echo "LD_LIBRARY_PATH=${CONDA_PREFIX}/lib" >> "$GITHUB_ENV"
+          gdal-version: "3.12.2"
+          python-version: ${{ matrix.python }}
+          sync: "false"
 
       - id: install-python-dependencies
         name: Install Python dependencies
-        shell: bash -el {0}
-        run: make install-test GDAL_PYTHON="$CONDA_PREFIX/bin/python"
+        env:
+          GDAL_PYTHON: ${{ steps.gdal.outputs.python-path }}
+        shell: bash
+        run: make install-test GDAL_PYTHON="$GDAL_PYTHON"
 
       - id: tests
         name: Run tests
-        shell: bash -el {0}
-        run: make test GDAL_PYTHON="$CONDA_PREFIX/bin/python"
+        env:
+          GDAL_PYTHON: ${{ steps.gdal.outputs.python-path }}
+        shell: bash
+        run: make test GDAL_PYTHON="$GDAL_PYTHON"
 
       - id: coverage
         name: Enforce coverage
         if: matrix.python == '3.13' && vars.PACKAGE_IMPORT_NAME != ''
         env:
           PACKAGE_IMPORT_NAME: ${{ vars.PACKAGE_IMPORT_NAME }}
-        shell: bash -el {0}
-        run: >-
-          make coverage PACKAGE="$PACKAGE_IMPORT_NAME"
-          GDAL_PYTHON="$CONDA_PREFIX/bin/python"
+          GDAL_PYTHON: ${{ steps.gdal.outputs.python-path }}
+        shell: bash
+        run: make coverage PACKAGE="$PACKAGE_IMPORT_NAME" GDAL_PYTHON="$GDAL_PYTHON"
 
       - name: Prune uv cache
         run: uv cache prune --ci
 
+  plan:
+    name: Plan GDAL matrix
+    runs-on: ubuntu-latest
+    outputs:
+      conda: ${{ steps.plan.outputs.conda }}
+      system: ${{ steps.plan.outputs.system }}
+    steps:
+      - id: plan
+        name: Choose the matrix
+        env:
+          EVENT: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          GRID: ${{ inputs.grid }}
+        shell: bash
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os
+
+          # The window is the four newest GDAL feature releases plus the
+          # version pinned by a downstream project. See CONTRIBUTING.md.
+          gdals = ["3.10", "3.11", "3.12", "3.13"]
+          pythons = ["3.11", "3.12", "3.13", "3.14"]
+          # macos-15-intel is left out on purpose: with conda-forge GDAL 3.12 and
+          # 3.13 on osx-64, boundary-clipped features come back empty. See
+          # CONTRIBUTING.md.
+          oses = ["ubuntu-latest", "macos-latest", "windows-latest"]
+
+          full = os.environ["REF_TYPE"] == "tag" or (
+              os.environ["EVENT"] == "workflow_dispatch" and os.environ["GRID"] == "full"
+          )
+          if full:
+              conda = [
+                  {"os": o, "gdal": g, "python": p}
+                  for o in oses for g in gdals for p in pythons
+              ]
+              conda.append({"os": "ubuntu-latest", "gdal": "3.13.2", "python": "3.12"})
+              system = [
+                  {"os": o, "python": p}
+                  for o in ["ubuntu-latest", "macos-latest"] for p in pythons
+              ]
+          else:
+              cells = [
+                  ("ubuntu-latest", "3.13.2", "3.12"),
+                  ("ubuntu-latest", "3.10", "3.11"),
+                  ("ubuntu-latest", "3.11", "3.14"),
+                  ("ubuntu-latest", "3.12", "3.13"),
+                  ("macos-latest", "3.13.2", "3.12"),
+                  ("macos-latest", "3.10", "3.14"),
+                  ("macos-latest", "3.12", "3.11"),
+                  ("macos-latest", "3.11", "3.13"),
+                  ("macos-latest", "3.13", "3.14"),
+                  ("windows-latest", "3.13.2", "3.12"),
+                  ("windows-latest", "3.11", "3.13"),
+                  ("windows-latest", "3.10", "3.14"),
+              ]
+              conda = [{"os": o, "gdal": g, "python": p} for o, g, p in cells]
+              system = [
+                  {"os": "ubuntu-latest", "python": "3.11"},
+                  {"os": "ubuntu-latest", "python": "3.14"},
+                  {"os": "macos-latest", "python": "3.13"},
+              ]
+          print("conda=" + json.dumps(conda))
+          print("system=" + json.dumps(system))
+          PY
+
+  test-conda:
+    name: conda ${{ matrix.os }} / GDAL ${{ matrix.gdal }} / Python ${{ matrix.python }}
+    needs: plan
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.conda) }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - id: gdal
+        name: Set up GDAL
+        uses: palewire/setup-gdal@c3b766f25ffa34ac295a063ebb681136c82043d9 # main
+        with:
+          gdal-version: ${{ matrix.gdal }}
+          python-version: ${{ matrix.python }}
+          sync: "false"
+
+      - name: Install Python dependencies
+        env:
+          GDAL_PYTHON: ${{ steps.gdal.outputs.python-path }}
+        shell: bash
+        run: make install-test GDAL_PYTHON="$GDAL_PYTHON"
+
+      - name: Run tests
+        env:
+          GDAL_PYTHON: ${{ steps.gdal.outputs.python-path }}
+        shell: bash
+        run: make test GDAL_PYTHON="$GDAL_PYTHON"
+
+  test-system:
+    name: system ${{ matrix.os }} / Python ${{ matrix.python }}
+    needs: plan
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.system) }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - id: gdal
+        name: Set up system GDAL
+        uses: palewire/setup-gdal/system@c3b766f25ffa34ac295a063ebb681136c82043d9 # main
+        with:
+          python-version: ${{ matrix.python }}
+          sync: "false"
+
+      - name: Install Python dependencies
+        env:
+          GDAL_PYTHON: ${{ steps.gdal.outputs.python-path }}
+        shell: bash
+        run: make install-test GDAL_PYTHON="$GDAL_PYTHON"
+
+      - name: Run tests
+        env:
+          GDAL_PYTHON: ${{ steps.gdal.outputs.python-path }}
+        shell: bash
+        run: make test GDAL_PYTHON="$GDAL_PYTHON"
+
   build:
     name: Build release candidate
     runs-on: ubuntu-latest
-    needs: [check, test-python]
+    needs: [check, test-python, test-conda, test-system]
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7

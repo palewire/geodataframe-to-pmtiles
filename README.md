@@ -27,6 +27,36 @@ uv sync
 > conda-forge, Homebrew, or your operating system package manager before
 > writing PMTiles archives.
 
+### Supported GDAL versions
+
+The package declares no GDAL dependency, because GDAL's PyPI package is
+source-only and has to be built against a matching native library. Tests run
+against GDAL 3.10, 3.11, 3.12 and 3.13 on Python 3.11 to 3.14, on Linux, macOS
+and Windows, plus GDAL 3.13.2 on Python 3.12 (a version a downstream project
+pins). The policy: the four newest GDAL feature releases plus any version
+pinned by a downstream project. When a new feature release ships, add it to the
+matrix and drop the oldest.
+
+To install GDAL with Python bindings that match the library:
+
+```sh
+# conda-forge (any platform; pick the version you need)
+conda create -n gdal -c conda-forge python=3.12 gdal=3.13
+conda activate gdal
+pip install geodataframe-to-pmtiles
+
+# Debian or Ubuntu system packages
+sudo apt install gdal-bin libgdal-dev
+pip install numpy setuptools
+pip install --no-build-isolation "gdal==$(gdal-config --version)"
+
+# macOS Homebrew
+brew install gdal
+```
+
+Continuous integration uses [palewire/setup-gdal](https://github.com/palewire/setup-gdal)
+for both the conda-forge and system-package setups.
+
 ### Diagnose GDAL
 
 After installing GDAL, check that its Python bindings, native library, PMTiles
