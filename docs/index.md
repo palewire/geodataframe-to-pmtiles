@@ -161,6 +161,11 @@ properties, `EmptyLayerError` for an empty mapping or nonempty layers with no us
 detected safe-overflow rejection, and `InvalidLayerZoomError` for invalid
 `layer_zooms` entries.
 
+`GeometryClippingError` means the installed GDAL cannot clip geometry, so lines
+or polygons would be missing from tiles. Nothing is written. Point-only data
+still works. On an Intel Mac, install shapely, pyogrio and geopandas from
+conda-forge, as described under Installation.
+
 MVT stores a feature in every tile it intersects, so feature counts read back
 from an archive can be higher than the source count. That duplication is not
 data loss. GDAL's tile limits can still be reached by dense data; keep the

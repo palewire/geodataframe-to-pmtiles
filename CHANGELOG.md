@@ -9,8 +9,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Fixed
 
 - On Intel Macs, using conda-forge GDAL 3.12 or later with shapely from PyPI
-  left features out of tiles without any error from `gpm.write()`. It now warns,
-  `gpm.check()` fails, and the install instructions say to take shapely, pyogrio
+  left features out of tiles without any error from `gpm.write()`. It now raises
+  `GeometryClippingError` without writing anything, and
+  `gpm.check()` fails. The install instructions say to take shapely, pyogrio
   and geopandas from conda-forge too.
   ([#61](https://github.com/palewire/geodataframe-to-pmtiles/issues/61))
 

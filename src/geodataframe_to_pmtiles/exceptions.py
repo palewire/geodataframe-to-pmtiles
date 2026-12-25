@@ -37,6 +37,26 @@ class CRSTransformError(WritePMTilesError):
     """
 
 
+class GeometryClippingError(WritePMTilesError):
+    """Raised when the installed GDAL cannot clip geometry to tile edges.
+
+    Writing anyway would leave features out of tiles without any other error, so
+    nothing is written and the destination is not changed. This is known to
+    happen on Intel macOS when conda-forge GDAL 3.12 or later is mixed with
+    shapely from PyPI. The message explains how to fix the installation.
+
+    Args:
+        message: What failed and how to fix it.
+
+    Returns:
+        A new exception instance.
+
+    Example:
+        >>> str(GeometryClippingError("GDAL cannot clip geometry."))
+        'GDAL cannot clip geometry.'
+    """
+
+
 class UnsupportedPropertyTypeError(WritePMTilesError):
     """Raised when a column has a value that cannot be encoded as an MVT property."""
 
