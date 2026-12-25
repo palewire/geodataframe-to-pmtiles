@@ -182,9 +182,9 @@ jobs:
         with:
           gdal-version: ${{ matrix.gdal }}
           python-version: ${{ matrix.python }}
-          # On Intel macOS, shapely and pyogrio must come from conda-forge so
-          # they share GDAL's GEOS. See CONTRIBUTING.md.
-          packages: ${{ matrix.os == 'macos-15-intel' && 'shapely pyogrio' || '' }}
+          # On Intel macOS with GDAL 3.12+, shapely and pyogrio must come from
+          # conda-forge so they share GDAL's GEOS. See CONTRIBUTING.md.
+          packages: ${{ matrix.os == 'macos-15-intel' && !startsWith(matrix.gdal, '3.10') && !startsWith(matrix.gdal, '3.11') && 'shapely pyogrio' || '' }}
           sync: "false"
 
       - name: Install Python dependencies

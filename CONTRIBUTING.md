@@ -34,8 +34,9 @@ The supported GDAL window is the four newest GDAL feature releases plus any vers
 the per-pull-request subset and the full grid (run on demand from the Actions
 tab, and on release tags). Nothing runs on a schedule.
 
-Intel macOS (`macos-15-intel`) installs shapely and pyogrio from conda-forge,
-not PyPI. Their PyPI wheels carry their own copy of GEOS. On Intel Macs, one
+On Intel macOS (`macos-15-intel`), the GDAL 3.12 and 3.13 jobs install shapely
+and pyogrio from conda-forge, not PyPI. The GDAL 3.10 and 3.11 jobs use the
+PyPI wheels, which work there. The PyPI wheels carry their own copy of GEOS. On Intel Macs, one
 piece of C++ type information is shared between that copy and the GEOS that
 conda-forge GDAL uses, whichever loads first winning. With GDAL 3.12 or later
 (GEOS 3.15) and shapely 2.2.0 (GEOS 3.14) imported first, every clip fails with
