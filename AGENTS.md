@@ -64,7 +64,9 @@ write(
 
 `write()` needs a native GDAL runtime with the PMTiles driver
 available, but the package itself imports without GDAL.  The CI workflow
-installs GDAL with `palewire/setup-gdal` (pinned to a commit) and runs `uv`
+installs GDAL with `palewire/setup-gdal` (v2, pinned to a commit; it only
+installs GDAL, so CI installs uv with `astral-sh/setup-uv` and builds the system
+bindings in a `.venv-gdal` itself) and runs `uv`
 against that environment through the `GDAL_PYTHON` Makefile variable. For local
 development, install GDAL separately via conda-forge, Homebrew, or your system
 package manager before running the archive-writing tests, for example

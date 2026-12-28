@@ -59,7 +59,8 @@ above locally before seeking release approval as well.
 ## Native GDAL validation
 
 CI installs GDAL with [palewire/setup-gdal](https://github.com/palewire/setup-gdal),
-pinned to a commit. Every pull request runs a representative subset of GDAL
+pinned to a commit (v2, which only installs GDAL; the workflow installs uv and
+the Python bindings itself). Every pull request runs a representative subset of GDAL
 3.10 to 3.13 on Python 3.11 to 3.14 across Linux, macOS and Windows, always
 including GDAL 3.13.2 on Python 3.12, plus a few system-GDAL runs. The full
 grid runs from the Actions tab (Continuous deployment, Run workflow) and on
