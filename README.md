@@ -61,7 +61,9 @@ brew install gdal
 ```
 
 Continuous integration uses [palewire/setup-gdal](https://github.com/palewire/setup-gdal)
-for both the conda-forge and system-package setups.
+(v2, which only installs GDAL) for both the conda-forge and system-package
+setups. CI installs uv separately and builds or installs the Python bindings
+itself.
 
 ### Diagnose GDAL
 
