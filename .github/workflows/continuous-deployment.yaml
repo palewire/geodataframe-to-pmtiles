@@ -66,11 +66,11 @@ jobs:
 
       - id: gdal
         name: Set up GDAL
-        uses: palewire/setup-gdal@c3b766f25ffa34ac295a063ebb681136c82043d9 # main
+        uses: palewire/setup-gdal@6ca20f9c3a50ee413725f83f599e4f1f3c81db7f # v2.0.0
         with:
           gdal-version: "3.12.2"
+          bindings: true
           python-version: ${{ matrix.python }}
-          sync: "false"
 
       - id: install-python-dependencies
         name: Install Python dependencies
@@ -178,14 +178,20 @@ jobs:
 
       - id: gdal
         name: Set up GDAL
-        uses: palewire/setup-gdal@c3b766f25ffa34ac295a063ebb681136c82043d9 # main
+        uses: palewire/setup-gdal@6ca20f9c3a50ee413725f83f599e4f1f3c81db7f # v2.0.0
         with:
           gdal-version: ${{ matrix.gdal }}
+          bindings: true
           python-version: ${{ matrix.python }}
           # On Intel macOS with GDAL 3.12+, shapely and pyogrio must come from
           # conda-forge so they share GDAL's GEOS. See CONTRIBUTING.md.
           packages: ${{ matrix.os == 'macos-15-intel' && !startsWith(matrix.gdal, '3.10') && !startsWith(matrix.gdal, '3.11') && 'shapely pyogrio' || '' }}
-          sync: "false"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.10.7"
+          enable-cache: false
 
       - name: Install Python dependencies
         env:
@@ -213,22 +219,38 @@ jobs:
         with:
           persist-credentials: false
 
-      - id: gdal
-        name: Set up system GDAL
-        uses: palewire/setup-gdal/system@c3b766f25ffa34ac295a063ebb681136c82043d9 # main
+      - name: Set up system GDAL
+        uses: palewire/setup-gdal@6ca20f9c3a50ee413725f83f599e4f1f3c81db7f # v2.0.0
         with:
-          python-version: ${{ matrix.python }}
-          sync: "false"
+          source: system
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.10.7"
+          enable-cache: false
+
+      - id: venv
+        name: Build the GDAL Python bindings
+        env:
+          PYTHON_VERSION: ${{ matrix.python }}
+        shell: bash
+        run: |
+          uv venv --python "$PYTHON_VERSION" .venv-gdal
+          uv pip install --python .venv-gdal/bin/python setuptools wheel numpy
+          uv pip install --python .venv-gdal/bin/python --no-build-isolation "gdal==$(gdal-config --version)"
+          echo "environment-path=$PWD/.venv-gdal" >> "$GITHUB_OUTPUT"
+          echo "python-path=$PWD/.venv-gdal/bin/python" >> "$GITHUB_OUTPUT"
 
       - name: Install Python dependencies
         env:
-          GDAL_PYTHON: ${{ steps.gdal.outputs.python-path }}
+          GDAL_PYTHON: ${{ steps.venv.outputs.python-path }}
         shell: bash
         run: make install-test GDAL_PYTHON="$GDAL_PYTHON"
 
       - name: Run tests
         env:
-          GDAL_PYTHON: ${{ steps.gdal.outputs.python-path }}
+          GDAL_PYTHON: ${{ steps.venv.outputs.python-path }}
         shell: bash
         run: make test GDAL_PYTHON="$GDAL_PYTHON"
 
